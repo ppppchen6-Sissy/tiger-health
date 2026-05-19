@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <title>虎皮卷健康助手</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="虎皮卷助手">
+  <link rel="apple-touch-icon" href="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%23f5b895'/%3E%3Ctext x='90' y='115' font-size='90' text-anchor='middle'%3E🐱%3C/text%3E%3C/svg%3E">
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #fff7f0;
+      display: flex; justify-content: center; align-items: flex-start;
+      min-height: 100vh; padding: 20px; color: #5e4b3c;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .app { width:100%; max-width: 420px; }
+    .header { text-align:center; margin-bottom:25px; padding-top:15px; }
+    .header .cat { font-size:44px; }
+    .header h1 { font-size:28px; color:#c9774a; margin:5px 0; letter-spacing:2px; }
+    .header .sub { font-size:14px; color:#b19683; }
+    .today-card {
+      background: white; border-radius:22px; padding:18px; margin-bottom:18px;
+      box-shadow:0 4px 12px rgba(0,0,0,0.04); border:1px solid #fbe9dc;
+    }
+    .today-card h3 { font-size:16px; color:#c9774a; margin-bottom:12px; display:flex; align-items:center; gap:6px; }
+    .stat-item {
+      display:flex; justify-content:space-between; align-items:center;
+      padding:10px 0; border-bottom:1px dashed #f5e3d4;
+    }
+    .stat-item:last-child { border-bottom:none; }
+    .stat-label { font-size:15px; display:flex; align-items:center; gap:6px; }
+    .stat-value {
+      font-weight:bold; color:#c9774a; background:#fef2e8;
+      padding:4px 12px; border-radius:20px; font-size:14px;
+    }
+    .stat-value.empty { color:#c4b3a6; background:#f7f2ed; }
+    .quick-btns { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:18px; }
+    .quick-btn {
+      background:white; border:none; padding:14px 8px; border-radius:18px;
+      font-size:15px; font-weight:bold; color:#5e4b3c;
+      box-shadow:0 3px 10px rgba(0,0,0,0.04); border:1px solid #fbe9dc;
+      display:flex; flex-direction:column; align-items:center; gap:4px;
+      cursor:pointer; transition:all 0.2s;
+    }
+    .quick-btn:active { background:#fff4ea; transform:scale(0.96); }
+    .quick-btn .icon { font-size:24px; }
+    .btn-deworm {
+      background:white; border:1px solid #fbe9dc; padding:14px;
+      border-radius:18px; font-size:15px; font-weight:bold; color:#5e4b3c;
+      display:flex; align-items:center; justify-content:center; gap:8px;
+      margin-bottom:18px; box-shadow:0 3px 10px rgba(0,0,0,0.04); cursor:pointer;
+    }
+    .btn-deworm:active { background:#fff4ea; }
+    .history-card {
+      background:white; border-radius:22px; padding:18px;
+      box-shadow:0 4px 12px rgba(0,0,0,0.04); border:1px solid #fbe9dc;
+    }
+    .history-item {
+      padding:10px 0; border-bottom:1px solid #f5ede5; display:flex; align-items:center; gap:10px;
+    }
+    .history-icon {
+      font-size:18px; background:#fef2e8; border-radius:50%; width:36px; height:36px;
+      display:flex; align-items:center; justify-content:center;
+    }
+    .history-detail { flex:1; font-size:14px; }
+    .history-date { font-size:12px; color:#a8927f; }
+    .empty { text-align:center; color:#c4b3a6; padding:20px; font-size:14px; }
+    .modal-overlay {
+      position:fixed; top:0; left:0; width:100%; height:100%;
+      background:rgba(0,0,0,0.3); display:flex; justify-content:center;
+      align-items:flex-end; z-index:1000; visibility:hidden; opacity:0;
+      transition:0.2s;
+    }
+    .modal-overlay.active { visibility:visible; opacity:1; }
+    .modal {
+      background:white; width:100%; max-width:420px; padding:24px 20px 30px;
+      border-radius:28px 28px 0 0; box-shadow:0 -4px 20px rgba(0,0,0,0.1);
+    }
+    .modal h2 { text-align:center; color:#c9774a; margin-bottom:20px; }
+    .form-group { margin-bottom:16px; }
+    label { display:block; font-size:14px; margin-bottom:6px; color:#7a6658; }
+    select, input, textarea {
+      width:100%; padding:12px; border-radius:14px; border:1px solid #e0d3c5;
+      font-size:16px; background:#fefcf8; color:#5e4b3c; outline:none;
+    }
+    textarea { resize:vertical; }
+    .form-actions { display:flex; gap:12px; margin-top:20px; }
+    .btn-cancel { flex:1; background:#f0e0d0; border:none; padding:14px; border-radius:16px; font-size:16px; font-weight:bold; color:#5e4b3c; cursor:pointer; }
+    .btn-save { flex:1; background:#f5b895; border:none; padding:14px; border-radius:16px; font-size:16px; font-weight:bold; color:white; cursor:pointer; }
+    .btn-save:active { background:#e49f7a; }
+    .hint { font-size:12px; color:#a8927f; margin-top:4px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="cat">🐱</div>
+      <h1>虎皮卷健康助手</h1>
+      <div class="sub">口服 → 吸入 · 平稳过渡</div>
+    </div>
+
+    <!-- 今日概览 -->
+    <div class="today-card">
+      <h3>📅 今日状态</h3>
+      <div id="todayStats">
+        <div class="stat-item">
+          <span class="stat-label">💊 泼尼松龙</span>
+          <span class="stat-value" id="statPred">未记录</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">💨 氟替卡松</span>
+          <span class="stat-value" id="statFlix">未记录</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">🤧 咳嗽</span>
+          <span class="stat-value" id="statCough">0 次</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 快速记录按钮 -->
+    <div class="quick-btns">
+      <button class="quick-btn" onclick="openMed('泼尼松龙')">
+        <span class="icon">💊</span> 泼尼松龙
+      </button>
+      <button class="quick-btn" onclick="openMed('氟替卡松')">
+        <span class="icon">💨</span> 氟替卡松
+      </button>
+      <button class="quick-btn" onclick="openCoughModal()">
+        <span class="icon">🤧</span> 记录咳嗽
+      </button>
+      <button class="quick-btn" onclick="openDewormModal()">
+        <span class="icon">🐛</span> 驱虫
+      </button>
+    </div>
+
+    <!-- 最近记录 -->
+    <div class="history-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h3 style="margin:0; color:#c9774a;">📜 最近记录</h3>
+        <button style="background:none; border:none; color:#c9774a; font-size:14px; cursor:pointer;" onclick="viewHistory()">查看全部 →</button>
+      </div>
+      <div id="recentList"><div class="empty">还没有记录，开始记录吧</div></div>
+    </div>
+
+    <!-- 历史全页 -->
+    <div id="historyPage" style="display:none;">
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:16px;">
+        <button style="background:#f0e0d0; border:none; padding:10px 16px; border-radius:14px; font-size:14px; cursor:pointer;" onclick="showMain()">← 返回</button>
+        <h2 style="margin:0; color:#c9774a;">所有记录</h2>
+      </div>
+      <div id="fullHistoryList"></div>
+    </div>
+  </div>
+
+  <!-- 用药弹窗 -->
+  <div class="modal-overlay" id="medModal">
+    <div class="modal">
+      <h2 id="medTitle">💊 记录用药</h2>
+      <input type="hidden" id="medDrug">
+      <div class="form-group">
+        <label id="doseLabel">剂量</label>
+        <input type="number" id="medDose" step="0.25" min="0.25" value="0.25" placeholder="剂量">
+        <div class="hint" id="doseHint">泼尼松龙：片，可0.25片</div>
+      </div>
+      <div class="form-group">
+        <label>备注（可选）</label>
+        <input type="text" id="medNote" placeholder="如：餐后、早晨">
+      </div>
+      <div class="form-actions">
+        <button class="btn-cancel" onclick="closeModal('medModal')">取消</button>
+        <button class="btn-save" onclick="saveMed()">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 咳嗽弹窗 -->
+  <div class="modal-overlay" id="coughModal">
+    <div class="modal">
+      <h2>🤧 记录咳嗽</h2>
+      <div class="form-group">
+        <label>咳嗽次数</label>
+        <input type="number" id="coughCount" min="1" value="1" placeholder="本次咳嗽次数">
+      </div>
+      <div class="form-group">
+        <label>发生场景 / 时间点</label>
+        <input type="text" id="coughScene" placeholder="如：早晨跑跳后、晚上安静时">
+      </div>
+      <div class="form-group">
+        <label>备注</label>
+        <input type="text" id="coughNote" placeholder="可选">
+      </div>
+      <div class="form-actions">
+        <button class="btn-cancel" onclick="closeModal('coughModal')">取消</button>
+        <button class="btn-save" onclick="saveCough()">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 驱虫弹窗 -->
+  <div class="modal-overlay" id="dewormModal">
+    <div class="modal">
+      <h2>🐛 记录驱虫</h2>
+      <div class="form-group">
+        <label>类型</label>
+        <select id="dewormType"><option value="内驱">内驱</option><option value="外驱">外驱</option></select>
+      </div>
+      <div class="form-group">
+        <label>药品品牌（可选）</label>
+        <input type="text" id="dewormBrand" placeholder="如：海乐妙">
+      </div>
+      <div class="form-group">
+        <label>日期</label>
+        <input type="date" id="dewormDate">
+      </div>
+      <div class="form-group">
+        <label>备注</label>
+        <input type="text" id="dewormNote" placeholder="可选">
+      </div>
+      <div class="form-actions">
+        <button class="btn-cancel" onclick="closeModal('dewormModal')">取消</button>
+        <button class="btn-save" onclick="saveDeworm()">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE = 'tiger_health_records';
+    function getRecords() { return JSON.parse(localStorage.getItem(STORAGE) || '[]'); }
+    function saveRecords(arr) { localStorage.setItem(STORAGE, JSON.stringify(arr)); }
+
+    function addRecord(rec) {
+      const arr = getRecords();
+      rec.id = Date.now();
+      rec.timestamp = new Date().toISOString();
+      rec.date = rec.date || new Date().toISOString().split('T')[0];
+      arr.unshift(rec);
+      saveRecords(arr);
+    }
+
+    function updateToday() {
+      const records = getRecords();
+      const today = new Date().toISOString().split('T')[0];
+      let predCount = 0, predDose = 0, flixCount = 0, coughTotal = 0;
+      records.forEach(r => {
+        if (r.date !== today) return;
+        if (r.type === 'medicine') {
+          if (r.drug === '泼尼松龙') { predCount++; predDose += parseFloat(r.dose) || 0; }
+          else if (r.drug === '氟替卡松') { flixCount++; }
+        } else if (r.type === 'cough') {
+          coughTotal += parseInt(r.count) || 0;
+        }
+      });
+
+      const predEl = document.getElementById('statPred');
+      const flixEl = document.getElementById('statFlix');
+      const coughEl = document.getElementById('statCough');
+
+      if (predCount > 0) predEl.textContent = `已服 ${predDose} 片 (${predCount}次)`;
+      else predEl.textContent = '未记录';
+
+      if (flixCount > 0) flixEl.textContent = `已吸 ${flixCount} 次`;
+      else flixEl.textContent = '未记录';
+
+      coughEl.textContent = coughTotal + ' 次';
+    }
+
+    function recordToHtml(r) {
+      const d = new Date(r.timestamp);
+      const dateStr = d.toLocaleString('zh-CN', { month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit' });
+      let icon, detail;
+      if (r.type === 'medicine') {
+        icon = '💊';
+        const unit = r.drug === '泼尼松龙' ? '片' : '次';
+        detail = `${r.drug} ${r.dose} ${unit}`;
+        if (r.note) detail += ` (${r.note})`;
+      } else if (r.type === 'cough') {
+        icon = '🤧';
+        detail = `咳嗽 ${r.count} 次`;
+        if (r.scene) detail += ` · ${r.scene}`;
+        if (r.note) detail += ` (${r.note})`;
+      } else if (r.type === 'deworm') {
+        icon = r.dewormType === '内驱' ? '🪱' : '🐛';
+        detail = `${r.dewormType}`;
+        if (r.brand) detail += ` - ${r.brand}`;
+        if (r.note) detail += ` (${r.note})`;
+      }
+      return `<div class="history-item">
+        <div class="history-icon">${icon}</div>
+        <div class="history-detail"><div>${detail}</div><div class="history-date">${dateStr}</div></div>
+      </div>`;
+    }
+
+    function renderRecent() {
+      const records = getRecords();
+      const container = document.getElementById('recentList');
+      if (records.length === 0) { container.innerHTML = '<div class="empty">还没有记录，开始记录吧</div>'; return; }
+      container.innerHTML = records.slice(0,5).map(recordToHtml).join('');
+    }
+
+    function renderFullHistory() {
+      const records = getRecords();
+      const container = document.getElementById('fullHistoryList');
+      if (records.length === 0) { container.innerHTML = '<div class="empty">没有任何记录</div>'; return; }
+      container.innerHTML = records.map(recordToHtml).join('');
+    }
+
+    function refreshUI() { updateToday(); renderRecent(); }
+
+    // 打开用药弹窗
+    function openMed(drug) {
+      document.getElementById('medDrug').value = drug;
+      document.getElementById('medTitle').textContent = drug === '泼尼松龙' ? '💊 泼尼松龙' : '💨 氟替卡松';
+      const doseInput = document.getElementById('medDose');
+      const doseHint = document.getElementById('doseHint');
+      const doseLabel = document.getElementById('doseLabel');
+      if (drug === '泼尼松龙') {
+        doseInput.step = '0.25';
+        doseInput.value = '0.25';
+        doseLabel.textContent = '服用片数';
+        doseHint.textContent = '可精确到 0.25 片，如 0.25, 0.5';
+      } else {
+        doseInput.step = '1';
+        doseInput.value = '1';
+        doseLabel.textContent = '吸入次数';
+        doseHint.textContent = '通常每次 1-2 揿';
+      }
+      document.getElementById('medNote').value = '';
+      document.getElementById('medModal').classList.add('active');
+    }
+
+    function saveMed() {
+      const drug = document.getElementById('medDrug').value;
+      const dose = document.getElementById('medDose').value;
+      if (!dose || dose <= 0) { alert('请输入有效剂量'); return; }
+      const note = document.getElementById('medNote').value.trim();
+      addRecord({ type: 'medicine', drug, dose, note });
+      closeModal('medModal');
+      refreshUI();
+    }
+
+    // 咳嗽
+    function openCoughModal() {
+      document.getElementById('coughCount').value = 1;
+      document.getElementById('coughScene').value = '';
+      document.getElementById('coughNote').value = '';
+      document.getElementById('coughModal').classList.add('active');
+    }
+    function saveCough() {
+      const count = document.getElementById('coughCount').value;
+      if (!count || count <= 0) { alert('请输入咳嗽次数'); return; }
+      const scene = document.getElementById('coughScene').value.trim();
+      const note = document.getElementById('coughNote').value.trim();
+      addRecord({ type: 'cough', count, scene, note });
+      closeModal('coughModal');
+      refreshUI();
+    }
+
+    // 驱虫
+    function openDewormModal() {
+      document.getElementById('dewormDate').value = new Date().toISOString().split('T')[0];
+      document.getElementById('dewormBrand').value = '';
+      document.getElementById('dewormNote').value = '';
+      document.getElementById('dewormModal').classList.add('active');
+    }
+    function saveDeworm() {
+      const dewormType = document.getElementById('dewormType').value;
+      const brand = document.getElementById('dewormBrand').value.trim();
+      const date = document.getElementById('dewormDate').value;
+      const note = document.getElementById('dewormNote').value.trim();
+      if (!date) { alert('请选择日期'); return; }
+      addRecord({ type: 'deworm', dewormType, brand, date, note });
+      closeModal('dewormModal');
+      refreshUI();
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+    // 历史页切换
+    function viewHistory() {
+      document.querySelector('.today-card').style.display = 'none';
+      document.querySelector('.quick-btns').style.display = 'none';
+      document.querySelector('.history-card').style.display = 'none';
+      document.querySelector('.btn-deworm') && (document.querySelector('.btn-deworm').style.display = 'none');
+      document.getElementById('historyPage').style.display = 'block';
+      renderFullHistory();
+    }
+    function showMain() {
+      document.querySelector('.today-card').style.display = '';
+      document.querySelector('.quick-btns').style.display = '';
+      document.querySelector('.history-card').style.display = '';
+      const btnDeworm = document.querySelector('.btn-deworm');
+      if (btnDeworm) btnDeworm.style.display = '';
+      document.getElementById('historyPage').style.display = 'none';
+      refreshUI();
+    }
+
+    // 点击遮罩关闭
+    ['medModal','coughModal','dewormModal'].forEach(id => {
+      document.getElementById(id).addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(id); });
+    });
+
+    refreshUI();
+  </script>
+</body>
+</html>
